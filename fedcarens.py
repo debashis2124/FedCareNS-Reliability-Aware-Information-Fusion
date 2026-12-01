@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FedCareNS learned reliability-gated evidence pipeline, v3.0.
+"""FedCareNS learned reliability-gated evidence pipeline.
 
 NO results are hardcoded. Parameter selection uses validation data only.
 The held-out test set is used solely to report results, never to choose models.
