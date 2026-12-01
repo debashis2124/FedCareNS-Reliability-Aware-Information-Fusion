@@ -1,24 +1,75 @@
-# FedCareNS v3 — Learned reliability-aware fusion and federated aggregation
+# FedCareNS — Learned Reliability-Aware Fusion and Federated Aggregation
 
-This is a revised research implementation intended to **test**, not guarantee, performance improvements. It does **not** reproduce the previous manuscript or figure results. All held-out test metrics come from execution, never hardcoded. You need your existing MedMNIST `.npz` data files.
+## 1. Project overview
 
-## 1. Folder layout
+FedCareNS v3 is an experimental implementation for evaluating learned neural–symbolic fusion and resource-aware federated aggregation on MedMNIST datasets. The experiments are designed to **test** the proposed methods; improved performance is not guaranteed. Metrics in result files must be produced by executing the code, not manually entered.
 
-```
+This version does **not** reproduce the results or figures of an earlier manuscript.
+
+## 2. Required files and folder structure
+
+Create the following folder structure:
+
+```text
 FedCareNS_v3/
-  fedcarens_v3.py
-  requirements.txt
-  data/
-    pathmnist.npz
-    octmnist.npz
-    tissuemnist.npz
-    bloodmnist.npz
-    organamnist.npz
+├── fedcarens_v3.py
+├── requirements.txt
+├── README.md
+└── data/
+    ├── bloodmnist.npz
+    ├── octmnist.npz
+    ├── pathmnist.npz
+    ├── tissuemnist.npz
+    └── organamnist.npz
 ```
 
-Expected arrays: `train_images`, `train_labels`, `val_images`, `val_labels`, `test_images`, `test_labels`. Uses official dataset splits, partitioned into five simulated clients with the *same class-based proportions* across train, validation and test; does not exchange raw data to the federated server. Gate training is a simulation of calibration, not a claim that raw data were pooled at the server.
+**Required datasets (five):**
 
-## 2. Create environment (macOS / Linux)
+| Dataset | File to place in `data/` |
+|---|---|
+| BloodMNIST | `bloodmnist.npz` |
+| OCTMNIST | `octmnist.npz` |
+| PathMNIST | `pathmnist.npz` |
+| TissueMNIST | `tissuemnist.npz` |
+| OrganAMNIST | `organamnist.npz` |
+
+Get the official datasets from the [MedMNIST project](https://medmnist.com/) or its [official GitHub repository](https://github.com/MedMNIST/MedMNIST). Download the matching `.npz` files and place them in `data/`. Do not rename the array keys inside the files.
+
+Each `.npz` file must contain these six arrays:
+
+```text
+train_images
+train_labels
+val_images
+val_labels
+test_images
+test_labels
+```
+
+**Important:** The complete five-dataset experiments require all five files. A one-dataset pilot requires only that dataset's file. Keep the official train/validation/test splits unchanged.
+
+## 3. Open the project in Terminal
+
+Open VS Code, select **File → Open Folder**, and choose `FedCareNS_v3`.
+
+Open **Terminal → New Terminal**. Check that you are in the project folder:
+
+```bash
+pwd
+ls
+```
+
+You should see `fedcarens_v3.py`, `requirements.txt`, and `data/`.
+
+If you are one directory above the project, enter it:
+
+```bash
+cd FedCareNS_v3
+```
+
+## 4. Create the Python environment (macOS / Linux)
+
+Run the following commands **one at a time**:
 
 ```bash
 python3 -m venv .venv
@@ -27,55 +78,275 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-VS Code: `Cmd+Shift+P` > `Python: Select Interpreter` > `.venv/bin/python`.
-
-## 3. Fast smoke test
+To confirm the environment is active:
 
 ```bash
-python fedcarens_v3.py --mode pilot --datasets bloodmnist --data-dir data --out-dir pilot_v3
+python --version
+python -m pip --version
 ```
 
-Pilot uses two rounds and tiny samples; **do not report pilot metrics as paper results**.
-
-## 4. Intermediate check: 5 communication rounds
+In VS Code, select **Cmd+Shift+P → Python: Select Interpreter → `.venv/bin/python`** on macOS. On Linux, use the Command Palette or the interpreter selector. If you reopen Terminal later, activate the environment again:
 
 ```bash
-python fedcarens_v3.py --mode main --rounds 5 --datasets bloodmnist octmnist --seeds 11 --data-dir data --out-dir check_v3_5rounds
+source .venv/bin/activate
 ```
 
-## 5. Proper 20-round and 30-round studies
+### Windows (PowerShell), if needed
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+If PowerShell blocks script activation, use Command Prompt with `.venv\Scripts\activate.bat` or follow your organization's execution policy; do not change system-wide security settings unnecessarily.
+
+## 5. Verify the dataset files
+
+macOS / Linux:
 
 ```bash
-python fedcarens_v3.py --mode main --rounds 20 --data-dir data --out-dir main_v3_20
-python fedcarens_v3.py --mode full --rounds 30 --data-dir data --out-dir full_v3_30
+ls -lh data/*.npz
 ```
 
-`--mode main` uses four conditions; `--mode full` uses ten. Default is five datasets and five independent seeds. Computational work is substantial: nine neural training configurations per condition, across clients. Use independent output folders for different configurations. Checkpoint reuse is supported for matching configurations.
+Check that the necessary arrays are present:
 
-## 6. Method changes
+```bash
+python - <<'PY'
+from pathlib import Path
+import numpy as np
 
-1. **Sample-specific symbolic reliability:** pooled logistic correctness predictor trained on **only `val_agg`**, using symbolic confidence, entropy, margin, image quality, client fraction and scarcity. All targets are observed validation labels; it is not clinician-authored knowledge.
-2. **Neural temperature calibration:** temperature chosen by NLL on `val_agg` independently for each trained global neural model.
-3. **Neural reliability:** smoothed client-level validation accuracy on `val_agg`.
-4. **Learned reliability gate:** small 2-layer MLP trained on `val_fuse` with a disjoint early-stopping holdout; combines neural confidence, symbolic confidence, entropy, margins, learned symbolic reliability, client neural reliability, *measured* image quality, scarcity and disagreement. The gate does not use the experimental corruption parameter as a predictor. It minimizes validation cross-entropy; no test labels are used.
-5. **Reliability-weighted local symbolic teaching:** KL divergence from each client decision-tree symbolic distribution is weighted by its estimated correctness probability; an ordinary unweighted teacher is also trained as a control.
-6. **Resource-aware aggregation:** data availability, local neural validation accuracy, validation symbolic reliability, and measured image quality. A validation-only aggregation baseline isolates weighting effects.
+names = ['bloodmnist', 'octmnist', 'pathmnist', 'tissuemnist', 'organamnist']
+required = {'train_images', 'train_labels', 'val_images', 'val_labels', 'test_images', 'test_labels'}
+for name in names:
+    path = Path('data') / f'{name}.npz'
+    if not path.exists():
+        print(f'MISSING: {path}')
+        continue
+    with np.load(path) as data:
+        missing = required - set(data.files)
+        if missing:
+            print(f'INVALID: {path} — missing keys: {sorted(missing)}')
+        else:
+            print(f'OK: {path}')
+PY
+```
 
-**Privacy caveat:** the gate and symbolic reliability predictor are currently fitted on *pooled validation-level probabilities/features* as a centralized simulation. That means it is NOT a fully privacy-preserving decentralized calibration protocol. To claim a fully privacy-preserving deployment, implement locally fitted gates plus federated parameter aggregation or secure aggregation, and evaluate leakage. Do not claim all client data stay private throughout the gate-training stage.
+On Windows, you can run the same Python code from a `.py` file if the shell does not support the `<<'PY'` syntax.
 
-## 7. Comparisons and ablation outputs
+## 6. Run experiments in order
 
-Baselines: FedProx-NS, FedAdam-NS, FedVSA-NS (study-specific value-sensitive implementation), tuned fixed fusion, entropy fusion, validation-only aggregation. Controls: neural only, symbolic only, fixed-NS, adaptive-fusion-only, resource-aggregation-only, KD-only, and all pairwise combinations. The `No-Reliability-KD` condition trains an unweighted teacher with the same proposed gate and resource-weighted aggregation.
+All commands below assume that your Terminal is inside `FedCareNS_v3` and the environment is activated. **Run one command at a time.** Use separate output folders to keep experiments from overwriting one another.
 
-Results:
+### Step A — Quick pilot: 2 rounds, BloodMNIST only
 
-- `all_results.csv`: test performance for all methods, conditions, seeds
-- `full_summary.csv`: mean, SD, count
-- `paired_comparisons.csv`: paired differences + confidence intervals and Wilcoxon tests
-- `ablation_summary.csv`: component comparisons
-- `roundwise_validation.csv`: validation metrics per round
-- `CLAIMS_CHECK.md`: data-derived descriptive checks
-- `figures/`: 300 DPI PNG and vector PDF, 17–20 pt font, top legend, independent figures and 4-panel compositions
+```bash
+python fedcarens_v3.py \
+  --mode pilot \
+  --datasets bloodmnist \
+  --data-dir data \
+  --out-dir pilot_v3
+```
 
-**Reporting:** Retain unfavorable results. Do not claim superiority unless the paired test comparisons support it. Knowledge consistency is only agreement with a learned tree, not external clinical correctness. `CorrectedErrors` and `IntroducedErrors` refer to the full-method neural backbone, not the baseline model's neural prediction.
+Required dataset: **`data/bloodmnist.npz`**.
 
+> The pilot is a software smoke test. Never present pilot metrics as manuscript results.
+
+### Step B — Intermediate check: 5 rounds, two datasets, one seed
+
+```bash
+python fedcarens_v3.py \
+  --mode main \
+  --rounds 5 \
+  --datasets bloodmnist octmnist \
+  --seeds 11 \
+  --data-dir data \
+  --out-dir check_v3_5rounds
+```
+
+Required datasets: **`data/bloodmnist.npz`** and **`data/octmnist.npz`**.
+
+### Step C — Main study: 20 rounds, all five datasets
+
+```bash
+python fedcarens_v3.py \
+  --mode main \
+  --rounds 20 \
+  --data-dir data \
+  --out-dir main_v3_20
+```
+
+Required: **all five MedMNIST files**. This uses the script's default seeds and `main` conditions.
+
+### Step D — Full study: 30 rounds, all five datasets
+
+```bash
+python fedcarens_v3.py \
+  --mode full \
+  --rounds 30 \
+  --data-dir data \
+  --out-dir full_v3_30
+```
+
+Required: **all five MedMNIST files**. This runs the `full` conditions with the script's default seeds.
+
+### Step E — Extended full study: 50 rounds, all five datasets
+
+```bash
+python fedcarens_v3.py \
+  --mode full \
+  --rounds 50 \
+  --data-dir data \
+  --out-dir full_v3_50
+```
+
+Required: **all five MedMNIST files**. Use this only after the shorter runs have completed successfully. This extends the experiment; it is not automatically a better or more publishable result.
+
+## 7. Quick command summary
+
+| Run | Mode | Rounds | Datasets | Seed setting | Output directory |
+|---|---|---:|---|---|---|
+| Pilot | `pilot` | 2 | BloodMNIST | Pilot configuration | `pilot_v3/` |
+| Initial check | `main` | 5 | BloodMNIST, OCTMNIST | `11` | `check_v3_5rounds/` |
+| Main | `main` | 20 | All five | Script defaults | `main_v3_20/` |
+| Full | `full` | 30 | All five | Script defaults | `full_v3_30/` |
+| Extended full | `full` | 50 | All five | Script defaults | `full_v3_50/` |
+
+According to the provided specification, `main` includes four experimental conditions, `full` includes ten, and the default full experiment uses five independent seeds. For exact option values, consult the argument parser in `fedcarens_v3.py`:
+
+```bash
+python fedcarens_v3.py --help
+```
+
+## 8. Where to find results
+
+Each run writes results to the directory named by `--out-dir`. For example:
+
+```text
+full_v3_30/
+├── all_results.csv
+├── full_summary.csv
+├── paired_comparisons.csv
+├── ablation_summary.csv
+├── roundwise_validation.csv
+├── CLAIMS_CHECK.md
+└── figures/
+    ├── ... .png
+    └── ... .pdf
+```
+
+These are the expected outputs from the supplied implementation specification; available files may differ if execution is interrupted or a given mode skips some analyses.
+
+| Output | What to use it for |
+|---|---|
+| `all_results.csv` | Per-method test results for datasets, conditions, and seeds |
+| `full_summary.csv` | Mean, standard deviation, and number of runs |
+| `paired_comparisons.csv` | Paired differences, confidence intervals, Wilcoxon tests |
+| `ablation_summary.csv` | Component and ablation comparisons |
+| `roundwise_validation.csv` | Validation metrics across communication rounds |
+| `CLAIMS_CHECK.md` | Data-derived descriptive claim checks |
+| `figures/` | Generated PNG and PDF figures |
+
+Open the output folder on macOS:
+
+```bash
+open full_v3_30
+```
+
+Open figures on macOS:
+
+```bash
+open full_v3_30/figures
+```
+
+List generated files using Terminal:
+
+```bash
+ls -lh full_v3_30
+ls -lh full_v3_30/figures
+```
+
+On Linux, use `ls` or your file manager. On Windows, use `explorer full_v3_30`.
+
+## 9. Running a smaller experiment
+
+To select one dataset explicitly:
+
+```bash
+python fedcarens_v3.py \
+  --mode main \
+  --rounds 5 \
+  --datasets pathmnist \
+  --seeds 11 \
+  --data-dir data \
+  --out-dir check_pathmnist_5rounds
+```
+
+To run a different pair of datasets, change the names after `--datasets`, for example `tissuemnist organamnist`. Make sure the corresponding `.npz` files are in `data/`.
+
+To run multiple specified seeds (assuming the script accepts space-separated values):
+
+```bash
+python fedcarens_v3.py \
+  --mode main \
+  --rounds 20 \
+  --datasets bloodmnist \
+  --seeds 11 22 33 44 55 \
+  --data-dir data \
+  --out-dir bloodmnist_20rounds_5seeds
+```
+
+## 10. Troubleshooting
+
+**`No such file or directory: data/bloodmnist.npz`**  
+Check your current folder with `pwd`. Confirm that `bloodmnist.npz` is inside `FedCareNS_v3/data/` and that the filename matches exactly.
+
+**`ModuleNotFoundError`**  
+Activate `.venv` and reinstall dependencies:
+
+```bash
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+**`fedcarens_v3.py: error: unrecognized arguments`**  
+Check `python fedcarens_v3.py --help`. The exact code version controls which command-line options exist.
+
+**No plots or incomplete result files**  
+Check whether the run finished without an error. The specified outputs are not guaranteed until the corresponding calculations complete.
+
+**Long experiment or insufficient memory**  
+Test one dataset, one seed, and five rounds first. Run only one heavy study at a time.
+
+**Want to stop a run**  
+Press **Ctrl+C** in Terminal. Restarting or reusing checkpoints depends on the particular configuration and script implementation; do not assume partially written results are complete.
+
+## 11. Important research and reporting notes
+
+- **Do not fabricate metrics.** Report only results produced by completed executions.
+- Keep unfavorable or non-significant results alongside favorable results.
+- Use paired comparisons to support any claims about performance improvement.
+- Keep the official MedMNIST train, validation, and test split roles intact; never use test labels to train the models, calibration predictor, or gate.
+- The learned symbolic predictor uses validation labels; it is **not** externally verified medical knowledge.
+- The gate and symbolic reliability predictor use pooled validation-level features/probabilities in this version, so **do not claim fully private decentralized calibration**.
+- `CorrectedErrors` and `IntroducedErrors` refer to the full method's neural backbone, not a baseline model's neural predictions.
+- Treat checkpoint reuse as safe only for matching configurations.
+
+## 12. Recommended order for a new user
+
+1. Place `fedcarens_v3.py` and `requirements.txt` in the project directory.
+2. Download the required official MedMNIST `.npz` files into `data/`.
+3. Create and activate `.venv`.
+4. Install `requirements.txt`.
+5. Run **Step A** (pilot) and check for errors.
+6. Run **Step B** (5 rounds) and check the output files.
+7. Run **Step C** (20 rounds).
+8. Run **Step D** (30 rounds) for the complete study.
+9. Optionally run **Step E** (50 rounds) for an extended study.
+10. Review CSV results, statistical comparisons, ablation outputs, and generated figures before preparing the manuscript.
+
+---
+
+**Minimum requirement to begin:** `fedcarens_v3.py`, `requirements.txt`, and `data/bloodmnist.npz`.  
+**Requirement for the default five-dataset full experiment:** all five `.npz` files listed in Section 2.
