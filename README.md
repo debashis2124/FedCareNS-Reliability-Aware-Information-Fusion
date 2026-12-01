@@ -2,7 +2,7 @@
 
 ## 1. Project overview
 
-FedCareNS v3 is an experimental implementation for evaluating learned neural–symbolic fusion and resource-aware federated aggregation on MedMNIST datasets. The experiments are designed to **test** the proposed methods; improved performance is not guaranteed. Metrics in result files must be produced by executing the code, not manually entered.
+FedCareNS is an experimental implementation for evaluating learned neural–symbolic fusion and resource-aware federated aggregation on MedMNIST datasets. The experiments are designed to **test** the proposed methods; improved performance is not guaranteed. Metrics in result files must be produced by executing the code, not manually entered.
 
 This version does **not** reproduce the results or figures of an earlier manuscript.
 
@@ -11,7 +11,7 @@ This version does **not** reproduce the results or figures of an earlier manuscr
 Create the following folder structure:
 
 ```text
-FedCareNS_v3/
+FedCareNS/
 ├── fedcarens_v3.py
 ├── requirements.txt
 ├── README.md
@@ -50,7 +50,7 @@ test_labels
 
 ## 3. Open the project in Terminal
 
-Open VS Code, select **File → Open Folder**, and choose `FedCareNS_v3`.
+Open VS Code, select **File → Open Folder**, and choose `FedCareNS`.
 
 Open **Terminal → New Terminal**. Check that you are in the project folder:
 
@@ -59,12 +59,12 @@ pwd
 ls
 ```
 
-You should see `fedcarens_v3.py`, `requirements.txt`, and `data/`.
+You should see `fedcarens.py`, `requirements.txt`, and `data/`.
 
 If you are one directory above the project, enter it:
 
 ```bash
-cd FedCareNS_v3
+cd FedCareNS
 ```
 
 ## 4. Create the Python environment (macOS / Linux)
@@ -137,16 +137,16 @@ On Windows, you can run the same Python code from a `.py` file if the shell does
 
 ## 6. Run experiments in order
 
-All commands below assume that your Terminal is inside `FedCareNS_v3` and the environment is activated. **Run one command at a time.** Use separate output folders to keep experiments from overwriting one another.
+All commands below assume that your Terminal is inside `FedCareNS` and the environment is activated. **Run one command at a time.** Use separate output folders to keep experiments from overwriting one another.
 
 ### Step A — Quick pilot: 2 rounds, BloodMNIST only
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode pilot \
   --datasets bloodmnist \
   --data-dir data \
-  --out-dir pilot_v3
+  --out-dir pilot
 ```
 
 Required dataset: **`data/bloodmnist.npz`**.
@@ -156,13 +156,13 @@ Required dataset: **`data/bloodmnist.npz`**.
 ### Step B — Intermediate check: 5 rounds, two datasets, one seed
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode main \
   --rounds 5 \
   --datasets bloodmnist octmnist \
   --seeds 11 \
   --data-dir data \
-  --out-dir check_v3_5rounds
+  --out-dir check_5rounds
 ```
 
 Required datasets: **`data/bloodmnist.npz`** and **`data/octmnist.npz`**.
@@ -170,11 +170,11 @@ Required datasets: **`data/bloodmnist.npz`** and **`data/octmnist.npz`**.
 ### Step C — Main study: 20 rounds, all five datasets
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode main \
   --rounds 20 \
   --data-dir data \
-  --out-dir main_v3_20
+  --out-dir main_20
 ```
 
 Required: **all five MedMNIST files**. This uses the script's default seeds and `main` conditions.
@@ -182,11 +182,11 @@ Required: **all five MedMNIST files**. This uses the script's default seeds and 
 ### Step D — Full study: 30 rounds, all five datasets
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode full \
   --rounds 30 \
   --data-dir data \
-  --out-dir full_v3_30
+  --out-dir full_30
 ```
 
 Required: **all five MedMNIST files**. This runs the `full` conditions with the script's default seeds.
@@ -194,11 +194,11 @@ Required: **all five MedMNIST files**. This runs the `full` conditions with the 
 ### Step E — Extended full study: 50 rounds, all five datasets
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode full \
   --rounds 50 \
   --data-dir data \
-  --out-dir full_v3_50
+  --out-dir full_50
 ```
 
 Required: **all five MedMNIST files**. Use this only after the shorter runs have completed successfully. This extends the experiment; it is not automatically a better or more publishable result.
@@ -207,16 +207,16 @@ Required: **all five MedMNIST files**. Use this only after the shorter runs have
 
 | Run | Mode | Rounds | Datasets | Seed setting | Output directory |
 |---|---|---:|---|---|---|
-| Pilot | `pilot` | 2 | BloodMNIST | Pilot configuration | `pilot_v3/` |
-| Initial check | `main` | 5 | BloodMNIST, OCTMNIST | `11` | `check_v3_5rounds/` |
-| Main | `main` | 20 | All five | Script defaults | `main_v3_20/` |
-| Full | `full` | 30 | All five | Script defaults | `full_v3_30/` |
-| Extended full | `full` | 50 | All five | Script defaults | `full_v3_50/` |
+| Pilot | `pilot` | 2 | BloodMNIST | Pilot configuration | `pilot/` |
+| Initial check | `main` | 5 | BloodMNIST, OCTMNIST | `11` | `check_5rounds/` |
+| Main | `main` | 20 | All five | Script defaults | `main_20/` |
+| Full | `full` | 30 | All five | Script defaults | `full_30/` |
+| Extended full | `full` | 50 | All five | Script defaults | `full_50/` |
 
-According to the provided specification, `main` includes four experimental conditions, `full` includes ten, and the default full experiment uses five independent seeds. For exact option values, consult the argument parser in `fedcarens_v3.py`:
+According to the provided specification, `main` includes four experimental conditions, `full` includes ten, and the default full experiment uses five independent seeds. For exact option values, consult the argument parser in `fedcarens.py`:
 
 ```bash
-python fedcarens_v3.py --help
+python fedcarens.py --help
 ```
 
 ## 8. Where to find results
@@ -224,7 +224,7 @@ python fedcarens_v3.py --help
 Each run writes results to the directory named by `--out-dir`. For example:
 
 ```text
-full_v3_30/
+full_30/
 ├── all_results.csv
 ├── full_summary.csv
 ├── paired_comparisons.csv
@@ -251,30 +251,30 @@ These are the expected outputs from the supplied implementation specification; a
 Open the output folder on macOS:
 
 ```bash
-open full_v3_30
+open full_30
 ```
 
 Open figures on macOS:
 
 ```bash
-open full_v3_30/figures
+open full_30/figures
 ```
 
 List generated files using Terminal:
 
 ```bash
-ls -lh full_v3_30
-ls -lh full_v3_30/figures
+ls -lh full_30
+ls -lh full_30/figures
 ```
 
-On Linux, use `ls` or your file manager. On Windows, use `explorer full_v3_30`.
+On Linux, use `ls` or your file manager. On Windows, use `explorer full_30`.
 
 ## 9. Running a smaller experiment
 
 To select one dataset explicitly:
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode main \
   --rounds 5 \
   --datasets pathmnist \
@@ -288,7 +288,7 @@ To run a different pair of datasets, change the names after `--datasets`, for ex
 To run multiple specified seeds (assuming the script accepts space-separated values):
 
 ```bash
-python fedcarens_v3.py \
+python fedcarens.py \
   --mode main \
   --rounds 20 \
   --datasets bloodmnist \
@@ -300,7 +300,7 @@ python fedcarens_v3.py \
 ## 10. Troubleshooting
 
 **`No such file or directory: data/bloodmnist.npz`**  
-Check your current folder with `pwd`. Confirm that `bloodmnist.npz` is inside `FedCareNS_v3/data/` and that the filename matches exactly.
+Check your current folder with `pwd`. Confirm that `bloodmnist.npz` is inside `FedCareNS/data/` and that the filename matches exactly.
 
 **`ModuleNotFoundError`**  
 Activate `.venv` and reinstall dependencies:
@@ -310,7 +310,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-**`fedcarens_v3.py: error: unrecognized arguments`**  
+**`fedcarens.py: error: unrecognized arguments`**  
 Check `python fedcarens_v3.py --help`. The exact code version controls which command-line options exist.
 
 **No plots or incomplete result files**  
@@ -335,7 +335,7 @@ Press **Ctrl+C** in Terminal. Restarting or reusing checkpoints depends on the p
 
 ## 12. Recommended order for a new user
 
-1. Place `fedcarens_v3.py` and `requirements.txt` in the project directory.
+1. Place `fedcarens.py` and `requirements.txt` in the project directory.
 2. Download the required official MedMNIST `.npz` files into `data/`.
 3. Create and activate `.venv`.
 4. Install `requirements.txt`.
@@ -348,5 +348,24 @@ Press **Ctrl+C** in Terminal. Restarting or reusing checkpoints depends on the p
 
 ---
 
-**Minimum requirement to begin:** `fedcarens_v3.py`, `requirements.txt`, and `data/bloodmnist.npz`.  
+**Minimum requirement to begin:** `fedcarens.py`, `requirements.txt`, and `data/bloodmnist.npz`.  
 **Requirement for the default five-dataset full experiment:** all five `.npz` files listed in Section 2.
+## Author Credit and Support
+
+**Project:** FedCareNS - Learned Reliability-Aware
+Fusion and Federated Aggregation
+
+**Researcher:** Dr. Debashis Das
+
+**Affiliation:** Department of Engineering and
+Computer Science, Benedict College, USA
+
+**Contact:** debashis.das@ieee.org
+
+For questions, technical support, research collaboration,
+or assistance with implementation, please contact
+Dr. Debashis Das at debashis.das@ieee.org.
+
+If you use or extend this implementation in academic
+research, please acknowledge the FedCareNS project
+and its research contributors.
