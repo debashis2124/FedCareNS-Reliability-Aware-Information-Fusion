@@ -12,7 +12,7 @@ Create the following folder structure:
 
 ```text
 FedCareNS/
-├── fedcarens_v3.py
+├── fedcarens.py
 ├── requirements.txt
 ├── README.md
 └── data/
